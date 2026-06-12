@@ -1,0 +1,6 @@
+{
+  "name": "CodeQuest",
+  "description": "Jogo educativo e interativo para aprender programação de forma divertida e progressiva por níveis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
