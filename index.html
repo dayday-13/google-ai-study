@@ -1,13 +1,2056 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CodeQuest – Aprenda Programação Jogando</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeQuest – Aprenda Programação Jogando</title>
+  
+  <!-- Fontes Premium do Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            display: ['Space Grotesk', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
 
+  <!-- React e ReactDOM via CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+
+  <!-- Babel para compilação local de JSX no navegador -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Estilos Globais Customizados para Animações -->
+  <style>
+    body {
+      background-color: #f8fafc;
+    }
+    .animate-bounce-slow {
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% {
+        transform: translateY(-5%);
+        animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+      }
+      50% {
+        transform: translateY(0);
+        animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+      }
+    }
+    /* Simple custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-indigo-550 selection:text-white">
+
+  <div id="root"></div>
+
+  <!-- SCRIPT COMPILADOR REACT + BABEL -->
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // --- ICON DICTIONARY (INLINE HIGH QUALITY SVGS TO DISCARD EXTERNAL DEPS) ---
+    const Icons = {
+      Coins: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <circle cx="8" cy="8" r="6" />
+          <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
+          <path d="M7 6h2M6 8h4M7 10h2" />
+        </svg>
+      ),
+      Flame: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+        </svg>
+      ),
+      Trophy: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+          <path d="M4 22h16" />
+          <path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34" />
+          <path d="M12 2a6 6 0 0 1 6 6v4a6 6 0 0 1-12 0V8a6 6 0 0 1 6-6z" />
+        </svg>
+      ),
+      Award: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <circle cx="12" cy="8" r="7" />
+          <path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.12" />
+        </svg>
+      ),
+      Code: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polyline points="16 18 22 12 16 6" />
+          <polyline points="8 6 2 12 8 18" />
+        </svg>
+      ),
+      Compass: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <circle cx="12" cy="12" r="10" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+        </svg>
+      ),
+      Zap: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+        </svg>
+      ),
+      Lock: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+      ),
+      CheckCircle2: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      ),
+      HelpCircle: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <path d="M12 17h.01" />
+        </svg>
+      ),
+      AlertTriangle: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+      ),
+      Play: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polygon points="6 3 20 12 6 21 6 3" />
+        </svg>
+      ),
+      RotateCcw: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <polyline points="3 3 3 8 8 8" />
+        </svg>
+      ),
+      BookOpen: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+        </svg>
+      ),
+      User: ({ className = "h-5 w-5" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      )
+    };
+
+    // --- TYPES REPRESENTATION ---
+    const MissionType = {
+      QUIZ: 'quiz',
+      DRAG_DROP: 'drag-drop',
+      CODE_FILL: 'code-fill',
+    };
+
+    // --- STATIC LESSONS DATA ---
+    const INITIAL_CHARACTERS = [
+      {
+        id: 'robo',
+        name: 'Robozinho Aprendiz',
+        levelRequired: 1,
+        description: 'Seu primeiro robô assistente. Amigável e sempre pronto para compilar ideias!',
+        powerName: 'Circuito Otimista',
+        powerDescription: 'Nenhum poder especial, mas transborda carisma para apoiar você no início!',
+        powerBonusRatio: 1.0,
+        powerHintDiscount: 0,
+        emoji: '🤖',
+        baseColor: 'bg-indigo-500',
+        activeSkinId: 'default',
+        skins: [
+          { id: 'default', name: 'Alumínio Clássico', cost: 0, unlocked: true, colorClass: 'bg-slate-500', emoji: '🤖' },
+          { id: 'gold', name: 'Dourado Premium', cost: 30, unlocked: false, colorClass: 'bg-amber-500', emoji: '✨🤖' },
+          { id: 'neon', name: 'Cyber Neon', cost: 60, unlocked: false, colorClass: 'bg-emerald-500', emoji: '👾🤖' }
+        ]
+      },
+      {
+        id: 'hacker',
+        name: 'Hacker Amigável',
+        levelRequired: 2,
+        description: 'Especialista em segurança digital e truques rápidos de terminal.',
+        powerName: 'Cripto-Bônus',
+        powerDescription: 'Garante +25% de moedas virtuais extras ao completar lições.',
+        powerBonusRatio: 1.25,
+        powerHintDiscount: 0,
+        emoji: '👤',
+        baseColor: 'bg-emerald-600',
+        activeSkinId: 'default',
+        skins: [
+          { id: 'default', name: 'Capuz Negro', cost: 0, unlocked: true, colorClass: 'bg-zinc-800', emoji: '👤' },
+          { id: 'whitehat', name: 'White Hat', cost: 40, unlocked: false, colorClass: 'bg-stone-200', emoji: '👒' },
+          { id: 'matrix', name: 'Código Cascata', cost: 75, unlocked: false, colorClass: 'bg-green-600', emoji: '🕶️' }
+        ]
+      },
+      {
+        id: 'cientista',
+        name: 'Cientista de Dados Ada',
+        levelRequired: 4,
+        description: 'Adora analisar dados, otimizar árvores de busca e organizar bases gigantes.',
+        powerName: 'Atalho Algorítmico',
+        powerDescription: 'Ganhe 50% de desconto no custo de moedas ao solicitar dicas.',
+        powerBonusRatio: 1.0,
+        powerHintDiscount: 5,
+        emoji: '👩‍🔬',
+        baseColor: 'bg-pink-500',
+        activeSkinId: 'default',
+        skins: [
+          { id: 'default', name: 'Jaleco Branco', cost: 0, unlocked: true, colorClass: 'bg-slate-100', emoji: '👩‍🔬' },
+          { id: 'mad', name: 'Mente Brilhante', cost: 50, unlocked: false, colorClass: 'bg-purple-600', emoji: '🧠👩‍🔬' },
+          { id: 'astro', name: 'Astro-Física', cost: 90, unlocked: false, colorClass: 'bg-cyan-900', emoji: '👩‍🚀' }
+        ]
+      },
+      {
+        id: 'mestre',
+        name: 'Mestre Linus',
+        levelRequired: 6,
+        description: 'Lenda da computação de baixo nível. Sabe de cabeça todos os opcodes e ponteiros.',
+        powerName: 'Soberania do Kernel',
+        powerDescription: '+40% de moedas bônus e dicas pela metade do preço!',
+        powerBonusRatio: 1.4,
+        powerHintDiscount: 5,
+        emoji: '🧙‍♂️',
+        baseColor: 'bg-violet-600',
+        activeSkinId: 'default',
+        skins: [
+          { id: 'default', name: 'Túnica de Monge', cost: 0, unlocked: true, colorClass: 'bg-amber-900', emoji: '🧙‍♂️' },
+          { id: 'cyber', name: 'Mago Holográfico', cost: 120, unlocked: false, colorClass: 'bg-fuchsia-600', emoji: '🔮🧙‍♂️' }
+        ]
+      }
+    ];
+
+    const INITIAL_LEADERBOARD = [
+      { id: 'l1', name: 'DevMestre_99', avatar: '🧙‍♂️', avatarColor: 'bg-gradient-to-r from-yellow-400 to-amber-500', level: 7, score: 1450 },
+      { id: 'l2', name: 'HackerSilencioso', avatar: '👤', avatarColor: 'bg-zinc-800', level: 6, score: 1120 },
+      { id: 'l3', name: 'AnaC_Sharp', avatar: '👩‍💻', avatarColor: 'bg-pink-500', level: 5, score: 850 },
+      { id: 'l4', name: 'BinaryBot', avatar: '🤖', avatarColor: 'bg-blue-500', level: 4, score: 620 },
+      { id: 'l5', name: 'PythonKid', avatar: '🐍', avatarColor: 'bg-green-500', level: 3, score: 410 },
+      { id: 'l6', name: 'CafeinaCode', avatar: '☕', avatarColor: 'bg-amber-700', level: 2, score: 250 },
+      { id: 'l7', name: 'NoobEstudante', avatar: '👶', avatarColor: 'bg-teal-500', level: 1, score: 80 }
+    ];
+
+    const LEVELS = [
+      {
+        id: 1,
+        title: 'Nível 1: Fundamentos',
+        theme: 'Variáveis, Operadores e Lógica Básica',
+        description: 'Dê seus primeiros passos no universo do código! Entenda como computadores guardam dados e fazem contas básicas.',
+        badge: 'Code',
+        projectTitle: 'TermoConv',
+        projectDescription: 'Crie um Conversor de Temperatura interativo calculando Celsius para Fahrenheit usando variáveis.',
+        missions: [
+          {
+            id: '1_1',
+            levelId: 1,
+            type: MissionType.QUIZ,
+            title: 'O que é uma Variável?',
+            description: 'Aprenda como o código armazena dados em memória temporária.',
+            instructions: 'Escolha a declaração que melhor define uma variável na programação:',
+            options: [
+              { id: 'a', text: 'Um valor fixo que nunca pode ser alterado durante todo o programa.' },
+              { id: 'b', text: 'Uma caixinha com nome na memória do computador para guardar dados ou valores.' },
+              { id: 'c', text: 'Uma palavra-chave reservada usada exclusivamente para enviar emails.' },
+              { id: 'd', text: 'Um tipo de tela para carregar animações 3D.' }
+            ],
+            correctAnswer: 'b',
+            hint: 'Pense em gavetas ou caixas rotuladas com uma etiqueta onde você bota coisas dentro.',
+            rewardCoins: 10
+          },
+          {
+            id: '1_2',
+            levelId: 1,
+            type: MissionType.CODE_FILL,
+            title: 'Declarando uma Variável',
+            description: 'Dê vida à sua primeira variável associando um nome bonito a um número.',
+            instructions: 'Complete para criar uma variável chamada `pontos` acumulando o valor `100`:',
+            codeTemplate: '___ = 100\nprint(pontos)',
+            correctAnswer: 'pontos',
+            hint: 'Digite apenas o nome da variável que o print está tentando exibir.',
+            rewardCoins: 15
+          },
+          {
+            id: '1_3',
+            levelId: 1,
+            type: MissionType.DRAG_DROP,
+            title: 'Mapeando Tipos de Dados',
+            description: 'Valores diferentes necessitam de recipientes correspondentes.',
+            instructions: 'Ordene as linhas para definir tipos correspondentes (String, Integer, Boolean):',
+            dragBlocks: [
+              'nome = "Bob" (String)',
+              'idade = 18 (Integer)',
+              'possui_acesso = True (Boolean)'
+            ],
+            correctOrder: [
+              'nome = "Bob" (String)',
+              'idade = 18 (Integer)',
+              'possui_acesso = True (Boolean)'
+            ],
+            hint: 'Primeiro texto entre aspas (String), depois número inteiro (Integer) e por fim Booleano True/False.',
+            rewardCoins: 20
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: 'Nível 2: Estruturas de Controle',
+        theme: 'Condicionais (If/Else) e Loops',
+        description: 'Faça seu programa tomar decisões inteligentes e repetir tarefas com condicionais e laços.',
+        badge: 'Flame',
+        projectTitle: 'AdivinhaNúmero',
+        projectDescription: 'Comprima as regras lógicas de um jogo de adivinhação orientando com palpites maior ou menor.',
+        missions: [
+          {
+            id: '2_1',
+            levelId: 2,
+            type: MissionType.QUIZ,
+            title: 'O Poder da Decisão',
+            description: 'Usando "Se" (if) e "Se não" (else) para ramificar o software.',
+            instructions: 'Se a variável `idade = 15`, qual bloco será executado?\n\nif idade >= 18:\n  print("Liberado")\nelse:\n  print("Proibido")',
+            options: [
+              { id: 'a', text: 'Imprime "Liberado"' },
+              { id: 'b', text: 'Imprime "Proibido"' },
+              { id: 'c', text: 'Ambos serão mostrados' },
+              { id: 'd', text: 'Ocorrerá um erro' }
+            ],
+            correctAnswer: 'b',
+            hint: 'Substitua idade por 15. A condição (15 >= 18) é falsa, então vai para o else.',
+            rewardCoins: 15
+          },
+          {
+            id: '2_2',
+            levelId: 2,
+            type: MissionType.CODE_FILL,
+            title: 'Completando a Decisão',
+            description: 'Coloque as chaves lógicas corretas.',
+            instructions: 'Complete com a palavra reservada para lidar com a rota alternativa caso a primeira condição falhe:',
+            codeTemplate: 'temperatura = 30\nif temperatura > 35:\n  print("Quente")\n___:\n  print("Agradável")',
+            correctAnswer: 'else',
+            hint: 'A palavra inglesa para "senão" ou "caso contrário".',
+            rewardCoins: 20
+          },
+          {
+            id: '2_3',
+            levelId: 2,
+            type: MissionType.DRAG_DROP,
+            title: 'Ordenando Repetições',
+            description: 'Arrume a sintaxe de um loop que repete 3 vezes e soma 1.',
+            instructions: 'Arraste os blocos na sequência válida para iniciar e somar no loop:',
+            dragBlocks: [
+              'for i in range(3):',
+              '  soma = soma + 1',
+              'soma = 0'
+            ],
+            correctOrder: [
+              'soma = 0',
+              'for i in range(3):',
+              '  soma = soma + 1'
+            ],
+            hint: 'Primeiro inicializa a variável, depois cria o head do loop "for" e por fim soma indentado.',
+            rewardCoins: 25
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: 'Nível 3: Funções e Modularização',
+        theme: 'Criação de Funções, Parâmetros e Retornos',
+        description: 'Aprenda a encapsular blocos de códigos reutilizáveis, nomeá-los, passar parâmetros e coletar resultados.',
+        badge: 'Code',
+        projectTitle: 'DescontoLive',
+        projectDescription: 'Escreva uma função que recebe o valor do carrinho e recalcula o total com cupons de desconto.',
+        missions: [
+          {
+            id: '3_1',
+            levelId: 3,
+            type: MissionType.QUIZ,
+            title: 'Por que usar Funções?',
+            description: 'Vantagem crucial de criar funções reutilizáveis.',
+            instructions: 'Selecione o benefício prioritário de usar funções:',
+            options: [
+              { id: 'a', text: 'Evita repetição de código (DRY) e melhora a organização geral.' },
+              { id: 'b', text: 'Deixa o programa estático na CPU sem rodar ciclos.' },
+              { id: 'c', text: 'Permite abrir planilhas automaticamente.' },
+              { id: 'd', text: 'Modifica o tamanho físico do monitor.' }
+            ],
+            correctAnswer: 'a',
+            hint: 'Lembre-se da regra de reaproveitamento de código em vez de copiar e colar.',
+            rewardCoins: 20
+          },
+          {
+            id: '3_2',
+            levelId: 3,
+            type: MissionType.CODE_FILL,
+            title: 'Retornando Valores',
+            description: 'Faça a função enviar a resposta de volta ao fluxo principal.',
+            instructions: 'Substitua a lacuna com a palavra-chave que devolve o valor calculado:',
+            codeTemplate: 'def calcular(a, b):\n  soma = a + b\n  ___ soma\n\nx = calcular(4, 5)',
+            correctAnswer: 'return',
+            hint: 'A palavra em inglês para "retornar".',
+            rewardCoins: 20
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: 'Nível 4: Estruturas de Dados',
+        theme: 'Listas, Chave-Valor (Dicionários) e Árvores',
+        description: 'Armazene e manipule coleções de dados de forma rápida, eficiente e altamente organizada.',
+        badge: 'Compass',
+        projectTitle: 'EstoqueTracker',
+        projectDescription: 'Gerencie o catálogo de produtos e estoques ativos utilizando um dicionário mapeado.',
+        missions: [
+          {
+            id: '4_1',
+            levelId: 4,
+            type: MissionType.QUIZ,
+            title: 'Consultando Dicionários',
+            description: 'Dicionários armazenam pares chave-valor para busca instantânea.',
+            instructions: 'Dado o dicionário precos = {"banana": 3, "uva": 5}. Como pegamos o preço da uva?',
+            options: [
+              { id: 'a', text: 'precos[1]' },
+              { id: 'b', text: 'precos["uva"]' },
+              { id: 'c', text: 'precos.get(5)' },
+              { id: 'd', text: 'precos[0]' }
+            ],
+            correctAnswer: 'b',
+            hint: 'Dicionários usam colchetes contendo a chave de texto exata.',
+            rewardCoins: 25
+          },
+          {
+            id: '4_2',
+            levelId: 4,
+            type: MissionType.CODE_FILL,
+            title: 'Inserindo na Lista',
+            description: 'Anexe um novo elemento ao final de um array dinâmico.',
+            instructions: 'Qual método adiciona um item ao final de uma lista? Complete:',
+            codeTemplate: 'itens = ["Caderno", "Lápis"]\nitens.___("Borracha")',
+            correctAnswer: 'append',
+            hint: 'Palavra em inglês para anexar / adicionar no final.',
+            rewardCoins: 25
+          }
+        ]
+      },
+      {
+        id: 5,
+        title: 'Nível 5: Orientação a Objetos',
+        theme: 'Classes, Atributos, Métodos e Objetos',
+        description: 'Crie esboços (Classes) do mundo real contendo propriedades (Atributos) e ações (Métodos).',
+        badge: 'Trophy',
+        projectTitle: 'PetVirtual',
+        projectDescription: 'Instancie seu mascot digital definindo características de POO e métodos de alimentação.',
+        missions: [
+          {
+            id: '5_1',
+            levelId: 5,
+            type: MissionType.QUIZ,
+            title: 'Planos versus Realizações',
+            description: 'A diferença conceitual de Classe e Objeto.',
+            instructions: 'Marque a definição correta:',
+            options: [
+              { id: 'a', text: 'A Classe é o molde de projeto; o Objeto é a instância concreta criada a partir desse molde.' },
+              { id: 'b', text: 'Objeto é o código fonte e Classe é a tela que renderiza.' },
+              { id: 'c', text: 'Ambos são sinônimos no compilador sem relevância.' },
+              { id: 'd', text: 'Classe é um processador físico e objeto é a memória flash.' }
+            ],
+            correctAnswer: 'a',
+            hint: 'A planta de uma casa é a classe; a casa física construída é o objeto.',
+            rewardCoins: 25
+          },
+          {
+            id: '5_2',
+            levelId: 5,
+            type: MissionType.CODE_FILL,
+            title: 'Iniciando Objetos',
+            description: 'Utilize o nome da classe para construir novos moldes de execução.',
+            instructions: 'Qual classe declarada deve ser chamada para instanciar o objeto? Complete:',
+            codeTemplate: 'class Carro:\n  def __init__(self):\n    self.rodas = 4\n\nmeu_carro = ___()',
+            correctAnswer: 'Carro',
+            hint: 'Chame o próprio nome da Classe configurada para instanciar.',
+            rewardCoins: 30
+          }
+        ]
+      },
+      {
+        id: 6,
+        title: 'Nível 6: Algoritmos e Otimização',
+        theme: 'Buscas, Complexidade Big O e Otimização de Código',
+        description: 'Entenda como um algoritmo inteligente pode resolver problemas milhares de vezes mais rápido que a força bruta.',
+        badge: 'Zap',
+        projectTitle: 'BuscaVisualizer',
+        projectDescription: 'Compare visualmente o desempenho da Busca Linear vs Busca Binária em arrays.',
+        missions: [
+          {
+            id: '6_1',
+            levelId: 6,
+            type: MissionType.QUIZ,
+            title: 'Buscas Eficientes',
+            description: 'Escolha o melhor método para buscar em listas gigantes ordenadas.',
+            instructions: 'Selecione o método de busca mais otimizado:',
+            options: [
+              { id: 'a', text: 'Busca linear: Testa um por um até o fim.' },
+              { id: 'b', text: 'Busca binária: Divide ao meio consecutivamente, descartando metades.' },
+              { id: 'c', text: 'Sorteador aleatório randômico.' },
+              { id: 'd', text: 'Nenhum, listas não permitem localizar elementos.' }
+            ],
+            correctAnswer: 'b',
+            hint: 'Dividir e conquistar! Ao descartar metade da lista a cada teste, você ganha performance absurda.',
+            rewardCoins: 30
+          },
+          {
+            id: '6_2',
+            levelId: 6,
+            type: MissionType.CODE_FILL,
+            title: 'Loop Aninhado e Big O',
+            description: 'Entenda a complexidade de algoritmos observando loops.',
+            instructions: 'Se um algoritmo possui dois loops um dentro do outro repetindo N vezes, complete o expoente da complexidade: O(N^___):',
+            codeTemplate: 'for i in range(N):\n  for j in range(N):\n    processar()',
+            correctAnswer: '2',
+            hint: 'Dois loops multiplicam N * N, resultando em N elevado a...',
+            rewardCoins: 30
+          }
+        ]
+      },
+      {
+        id: 7,
+        title: 'Nível 7: Projetos Práticos',
+        theme: 'Mini-games de Consolidação, Chatbots e Automações',
+        description: 'Chegou ao topo! Consolide todos os seus conhecimentos estruturando o algoritmo completo de um Mini-jogo.',
+        badge: 'Award',
+        projectTitle: 'JogoDaForca',
+        projectDescription: 'Desenvolva as amarras lógicas completas do clássico Jogo da Forca regulando tentativas e acertos.',
+        missions: [
+          {
+            id: '7_1',
+            levelId: 7,
+            type: MissionType.QUIZ,
+            title: 'Escolha de Estrutura',
+            description: 'Armazene a coleção de palavras no Jogo da Forca de forma inteligente.',
+            instructions: 'Qual a coleção ideal para guardar as palavras do sorteio?',
+            options: [
+              { id: 'a', text: 'Uma variável booleana simples.' },
+              { id: 'b', text: 'Uma lista (ou array) contendo strings de palavras.' },
+              { id: 'c', text: 'Um único caractere vazio.' },
+              { id: 'd', text: 'Um loop em branco infinito.' }
+            ],
+            correctAnswer: 'b',
+            hint: 'Uma lista permite mapear múltiplas opções e sortear facilmente uma delas.',
+            rewardCoins: 35
+          },
+          {
+            id: '7_2',
+            levelId: 7,
+            type: MissionType.CODE_FILL,
+            title: 'Verificando as Letras',
+            description: 'Verifique se o caractere inserido pertence à resposta.',
+            instructions: 'Qual palavra-chave checa a presença de um item numa coleção? Complete:',
+            codeTemplate: 'letra = "a"\npalavra = "code"\nif letra ___ palavra:\n  print("Acertou")',
+            correctAnswer: 'in',
+            hint: 'A palavra inglesa de duas letras para "dentro de".',
+            rewardCoins: 40
+          }
+        ]
+      }
+    ];
+
+    // --- SUB-COMPONENTS SEPARATED FOR READABILITY ---
+
+    // 1. QUEST MAP (JOURNEY TRACKER)
+    function QuestMap({ levels, progress, onSelectLevel, activeLevelId }) {
+      const getLevelStats = (lvl) => {
+        const mIds = lvl.missions.map(m => m.id);
+        const done = mIds.filter(id => progress.completedMissions.includes(id)).length;
+        const proj = progress.completedProjects.includes(lvl.id) ? 1 : 0;
+        const total = mIds.length + 1;
+        const current = done + proj;
+        return {
+          percentage: Math.round((current / total) * 100),
+          done: current,
+          total
+        };
+      };
+
+      return (
+        <div className="space-y-8 py-4">
+          <div className="text-center max-w-xl mx-auto space-y-2 mb-4">
+            <h2 className="text-3xl font-extrabold text-slate-800 tracking-tight font-display">
+              Sua Jornada de Código
+            </h2>
+            <p className="text-sm text-slate-500">
+              Complete os desafios interativos e os mini-projetos práticos de cada nível para habilitar aliados e progredir na carreira hacker!
+            </p>
+          </div>
+
+          <div className="relative max-w-3xl mx-auto px-4">
+            <div className="absolute top-12 bottom-12 left-1/2 w-0.5 border-l-2 border-dashed border-slate-200 -translate-x-1/2 hidden md:block" />
+
+            <div className="space-y-12">
+              {levels.map((lvl, index) => {
+                const isUnlocked = progress.currentLevelId >= lvl.id;
+                const stats = getLevelStats(lvl);
+                const isCompleted = stats.percentage === 100;
+                const isSelected = activeLevelId === lvl.id;
+                const isEven = index % 2 === 0;
+
+                return (
+                  <div key={lvl.id} className={`relative flex flex-col md:flex-row items-center gap-6 ${isEven ? 'md:flex-row-reverse' : ''}`}>
+                    {/* Visual dot badge path connector */}
+                    <div className="absolute left-1/2 -translate-x-1/2 hidden md:flex items-center justify-center z-10">
+                      <button
+                        onClick={() => isUnlocked && onSelectLevel(lvl.id)}
+                        disabled={!isUnlocked}
+                        className={`w-12 h-12 rounded-full flex items-center justify-center border-4 shadow-sm transition-all ${
+                          isCompleted
+                            ? 'bg-emerald-500 border-white text-white hover:scale-105'
+                            : isUnlocked
+                            ? isSelected
+                              ? 'bg-indigo-600 border-indigo-200 text-white animate-pulse'
+                              : 'bg-white border-indigo-400 text-indigo-600 hover:scale-105'
+                            : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                        }`}
+                      >
+                        {isCompleted ? "✓" : isUnlocked ? "▶" : "🔒"}
+                      </button>
+                    </div>
+
+                    {/* Level Card info */}
+                    <div className="w-full md:w-[45%]">
+                      <div
+                        onClick={() => isUnlocked && onSelectLevel(lvl.id)}
+                        className={`rounded-2xl border p-5 transition-all text-left cursor-pointer relative overflow-hidden ${
+                          isSelected
+                            ? 'border-indigo-500 bg-indigo-50/10 ring-2 ring-indigo-500/10 shadow-sm'
+                            : isUnlocked
+                            ? 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-xs'
+                            : 'border-slate-150 bg-slate-50/50 opacity-75 cursor-not-allowed'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`p-2 rounded-xl font-bold text-xs ${isCompleted ? 'bg-emerald-50 text-emerald-600' : 'bg-indigo-50 text-indigo-700'}`}>
+                            N{lvl.id}
+                          </div>
+                          <div>
+                            <span className="text-[10px] font-mono uppercase tracking-wider text-indigo-500 font-bold block">REQUISITO DE QUEST</span>
+                            <h3 className="font-extrabold text-slate-850 text-base leading-tight">
+                              {lvl.title}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-slate-500 mt-2.5">
+                          Tema: <span className="font-bold text-slate-700">{lvl.theme}</span>
+                        </p>
+                        <p className="text-xs text-slate-400 mt-1 truncate">
+                          {lvl.description}
+                        </p>
+
+                        {isUnlocked && (
+                          <div className="mt-4 pt-3 border-t border-slate-100">
+                            <div className="flex justify-between items-center text-[10px] text-slate-400 font-mono mb-1">
+                              <span>Progresso global</span>
+                              <span>{stats.percentage}%</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full transition-all duration-300 ${isCompleted ? 'bg-emerald-500' : 'bg-indigo-600'}`}
+                                style={{ width: `${stats.percentage}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Symmetric spacer alignment */}
+                    <div className="w-full md:w-[45%] hidden md:block" />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 2. EXERCISE PANEL (QUIZ, DRAG-DROP, AND CODE-FILL ENGINE)
+    function MissionPanel({ mission, progress, activeCharacter, onMissionSuccess, onSpendCoins }) {
+      const [selectedOptionId, setSelectedOptionId] = useState(null);
+      const [typedAnswer, setTypedAnswer] = useState('');
+      const [blocks, setBlocks] = useState([]);
+      const [isChecked, setIsChecked] = useState(false);
+      const [isCorrect, setIsCorrect] = useState(null);
+      const [showHint, setShowHint] = useState(false);
+
+      useEffect(() => {
+        if (mission.type === MissionType.DRAG_DROP && mission.dragBlocks) {
+          setBlocks([...mission.dragBlocks].sort(() => Math.random() - 0.5));
+        }
+        setSelectedOptionId(null);
+        setTypedAnswer('');
+        setIsChecked(false);
+        setIsCorrect(null);
+        setShowHint(false);
+      }, [mission]);
+
+      const moveBlock = (index, direction) => {
+        if (direction === 'up' && index === 0) return;
+        if (direction === 'down' && index === blocks.length - 1) return;
+        const target = direction === 'up' ? index - 1 : index + 1;
+        const copy = [...blocks];
+        const temp = copy[index];
+        copy[index] = copy[target];
+        copy[target] = temp;
+        setBlocks(copy);
+      };
+
+      const getHintCost = () => {
+        const discount = activeCharacter?.powerHintDiscount || 0;
+        return Math.max(0, 10 - discount);
+      };
+
+      const handleBuyHint = () => {
+        const cost = getHintCost();
+        if (progress.coins >= cost) {
+          onSpendCoins(cost);
+          setShowHint(true);
+        } else {
+          alert('Moedas insuficientes!');
+        }
+      };
+
+      const handleVerify = () => {
+        let correct = false;
+        if (mission.type === MissionType.QUIZ) {
+          correct = selectedOptionId === mission.correctAnswer;
+        } else if (mission.type === MissionType.CODE_FILL) {
+          correct = typedAnswer.trim().toLowerCase() === (mission.correctAnswer || '').toLowerCase();
+        } else if (mission.type === MissionType.DRAG_DROP) {
+          correct = JSON.stringify(blocks) === JSON.stringify(mission.correctOrder || []);
+        }
+
+        setIsCorrect(correct);
+        setIsChecked(true);
+
+        if (correct) {
+          const ratio = activeCharacter?.powerBonusRatio || 1.0;
+          onMissionSuccess(mission.id, Math.round(mission.rewardCoins * ratio));
+        }
+      };
+
+      return (
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col md:flex-row shadow-sm min-h-[420px]">
+          <div className="flex-1 p-6 flex flex-col justify-between">
+            <div>
+              <div className="flex justify-between items-center mb-3">
+                <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-full px-2 py-0.5 uppercase">
+                  Desafio Ativo
+                </span>
+                <span className="text-xs text-amber-600 font-bold flex items-center gap-1 font-mono">
+                  ★ +{mission.rewardCoins} moedas
+                </span>
+              </div>
+
+              <h3 className="text-lg font-black text-slate-800 leading-snug">{mission.title}</h3>
+              <p className="text-xs text-slate-500 mt-1">{mission.description}</p>
+
+              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 mt-4 mb-4">
+                <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Enunciado</h4>
+                <p className="text-xs md:text-sm text-slate-705 font-medium whitespace-pre-wrap">{mission.instructions}</p>
+              </div>
+
+              {/* RENDER EXERCISE ACTION ELEMENT */}
+              {mission.type === MissionType.QUIZ && mission.options && (
+                <div className="space-y-2 mt-2">
+                  {mission.options.map(opt => {
+                    const isSel = selectedOptionId === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        disabled={isChecked}
+                        onClick={() => setSelectedOptionId(opt.id)}
+                        className={`w-full text-left p-3.5 rounded-xl border text-xs transition-all flex items-start gap-2.5 ${
+                          isChecked
+                            ? opt.id === mission.correctAnswer
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : isSel
+                              ? 'bg-rose-50 border-rose-200 text-rose-800'
+                              : 'bg-white border-slate-100 text-slate-300'
+                            : isSel
+                            ? 'border-indigo-500 bg-indigo-50/20 text-indigo-900 font-bold'
+                            : 'border-slate-150 bg-white hover:border-slate-250 hover:bg-slate-50/50'
+                        }`}
+                      >
+                        <span className="font-mono bg-slate-100 text-slate-500 rounded px-1.5 font-bold uppercase">{opt.id}</span>
+                        <span>{opt.text}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {mission.type === MissionType.CODE_FILL && mission.codeTemplate && (
+                <div className="space-y-2 mt-2">
+                  <div className="bg-slate-900 p-4 rounded-xl font-mono text-xs text-indigo-300 relative shadow-inner">
+                    <pre className="whitespace-pre-wrap leading-relaxed text-left">
+                      {mission.codeTemplate.split('___').map((chunk, i, arr) => (
+                        <React.Fragment key={i}>
+                          {chunk}
+                          {i < arr.length - 1 && (
+                            <span className="inline-block px-1 border border-indigo-700 bg-indigo-950 rounded-md mx-1">
+                              <input
+                                type="text"
+                                placeholder="lacuna"
+                                disabled={isChecked}
+                                value={typedAnswer}
+                                onChange={e => setTypedAnswer(e.target.value)}
+                                className="bg-transparent text-amber-200 font-bold outline-none text-center w-24 placeholder-slate-600 focus:placeholder-transparent"
+                              />
+                            </span>
+                          )}
+                        </React.Fragment>
+                      ))}
+                    </pre>
+                  </div>
+                </div>
+              )}
+
+              {mission.type === MissionType.DRAG_DROP && (
+                <div className="space-y-2 mt-3">
+                  <p className="text-[10px] uppercase font-bold text-slate-400">Ordene os blocos de instruções:</p>
+                  {blocks.map((b, i) => (
+                    <div key={b} className="bg-slate-900 border border-slate-800 rounded-lg p-3 font-mono text-xs text-indigo-300 flex justify-between items-center">
+                      <span>{b}</span>
+                      <div className="flex gap-1">
+                        <button disabled={i === 0 || isChecked} onClick={() => moveBlock(i, 'up')} className="px-1.5 py-0.5 bg-slate-800 rounded text-[10px] text-slate-400 hover:text-white disabled:opacity-30">▲</button>
+                        <button disabled={i === blocks.length - 1 || isChecked} onClick={() => moveBlock(i, 'down')} className="px-1.5 py-0.5 bg-slate-800 rounded text-[10px] text-slate-400 hover:text-white disabled:opacity-30">▼</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Hint & Control buttons footer */}
+            <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3 items-center justify-between">
+              <div>
+                {!showHint ? (
+                  <button
+                    onClick={handleBuyHint}
+                    className="text-[11px] font-bold text-indigo-650 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg hover:bg-indigo-100"
+                  >
+                    💡 Dica do Tutor ({getHintCost()} moedas)
+                  </button>
+                ) : (
+                  <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2.5 text-xs text-left max-w-xs">
+                    <strong>Dica:</strong> {mission.hint}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-2 w-full sm:w-auto">
+                {!isChecked ? (
+                  <button
+                    onClick={handleVerify}
+                    className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition"
+                  >
+                    Verificar Algoritmo
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 w-full">
+                    {isCorrect ? (
+                      <span className="text-xs text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl flex items-center gap-1.5">
+                        ✓ Compilado com sucesso! Recompensa creditada.
+                      </span>
+                    ) : (
+                      <div className="flex gap-1.5 w-full">
+                        <span className="text-xs text-rose-800 font-semibold bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl flex-1 text-center">
+                          ❌ Sintaxe inválida.
+                        </span>
+                        <button onClick={() => { setIsChecked(false); setIsCorrect(null); setSelectedOptionId(null); setTypedAnswer(''); }} className="px-3 bg-slate-800 text-white text-xs rounded-xl font-bold hover:bg-slate-900">Refazer</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Mascot Coach box */}
+          <div className="w-full md:w-52 bg-slate-900 p-6 flex flex-col justify-between border-t md:border-t-0 md:border-l border-slate-850 text-slate-300">
+            <div className="text-center space-y-3">
+              <div className="text-5xl my-2">{activeCharacter?.skins?.find(s => s.id === activeCharacter.activeSkinId)?.emoji || activeCharacter?.emoji || '🤖'}</div>
+              <div>
+                <h4 className="font-bold text-white text-xs">{activeCharacter?.name}</h4>
+                <p className="text-[10px] text-indigo-400 font-bold uppercase tracking-wider font-mono">Coach de Código</p>
+              </div>
+              <div className="bg-slate-950 p-2.5 rounded-lg text-[10px] text-slate-400 border border-slate-800 text-left">
+                {isChecked ? (
+                  isCorrect
+                    ? '"Sua montagem sintática está fantástica. O raciocínio matemático foi muito bem alinhado! Avance para a próxima quest."'
+                    : '"Calma! Certos operadores ou variáveis podem ter ficado invertidos. Lembre do interpretador executando o fluxo."'
+                ) : (
+                  '"Estude o código com cautela. Na programação, cada parêntese e aspa conta muito!"'
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 3. PROJECT RUNTIME SIMULATOR (PRACTICAL MISSIONS COMPILATION)
+    function ProjectPanel({ level, progress, activeCharacter, onProjectSuccess, onSpendCoins }) {
+      const isProjectCompleted = progress.completedProjects.includes(level.id);
+
+      // Level 1 project: Celsius to Fahrenheit
+      const [cInput, setCInput] = useState(25);
+      const [formulaInput, setFormulaInput] = useState('');
+      const [l1Status, setL1Status] = useState('idle');
+      const [l1Res, setL1Res] = useState(null);
+
+      // Level 2 project: Number guessing game state model
+      const [l2CodeOk, setL2CodeOk] = useState(false);
+      const [l2EquivalenceInput, setL2EquivalenceInput] = useState('');
+      const [secretNum, setSecretNum] = useState(42);
+      const [gameGuess, setGameGuess] = useState('');
+      const [gameOut, setGameOut] = useState('O computador escolheu um número segredo de 1 a 100. Advinhe!');
+      const [gameAttempts, setGameAttempts] = useState(0);
+      const [gameWin, setGameWin] = useState(false);
+
+      // Level 3 project: Discount live cupom calculation
+      const [l3CodeOk, setL3CodeOk] = useState(false);
+      const [l3Return, setL3Return] = useState('');
+      const [cartBase, setCartBase] = useState(200);
+      const [currentCupom, setCurrentCupom] = useState('');
+      const [discountResult, setDiscountResult] = useState(200);
+
+      // Level 4 project: Inventory dict update
+      const [l4CodeOk, setL4CodeOk] = useState(false);
+      const [l4DictCode, setL4DictCode] = useState('');
+      const [stocks, setStocks] = useState({
+        "Mouse Gamer": 30,
+        "Teclado RGB": 15,
+        "Monitor IPS": 6
+      });
+      const [stocksLog, setStocksLog] = useState(["Banco de dados instanciado."]);
+
+      // Level 5 project: Virtual Pet class
+      const [l5CodeOk, setL5CodeOk] = useState(false);
+      const [petName, setPetName] = useState('Koda');
+      const [energy, setEnergy] = useState(100);
+      const [happ, setHapp] = useState(100);
+      const [actionLog, setActionLog] = useState('Seu pet POO está pronto de pé.');
+
+      // Level 6 project: Linear vs Binary search comparator
+      const [l6Target, setL6Target] = useState(60);
+      const [l6CodeOk, setL6CodeOk] = useState(false);
+      const [l6Div, setL6Div] = useState('');
+      const [linearStepsCount, setLinearStepsCount] = useState(0);
+      const [binaryStepsCount, setBinaryStepsCount] = useState(0);
+
+      // Level 7 project: Jogo da Forca
+      const [l7CodeOk, setL7CodeOk] = useState(false);
+      const [l7InCode, setL7InCode] = useState('');
+      const [guessedLetters, setGuessedLetters] = useState([]);
+      const [wrongGuesses, setWrongGuesses] = useState(0);
+      const [hangmanStatus, setHangmanStatus] = useState('playing');
+
+      const handleL1Run = () => {
+        const formula = formulaInput.replace(/\s+/g, '');
+        if (formula === 'celsius*1.8+32' || formula === 'celsius*9/5+32' || formula === 'celsius*(9/5)+32') {
+          setL1Res((cInput * 1.8) + 32);
+          setL1Status('success');
+          if (!isProjectCompleted) {
+            onProjectSuccess(level.id, 100 * level.id);
+          }
+        } else {
+          setL1Status('fail');
+        }
+      };
+
+      const handleL2Compile = () => {
+        const equivalence = l2EquivalenceInput.replace(/\s+/g, '');
+        if (equivalence === 'palpite==numero_secreto' || equivalence === 'numero_secreto==palpite') {
+          setL2CodeOk(true);
+        } else {
+          alert('Expressão incorreta! Utilize duas igualdades de equivalência ==');
+        }
+      };
+
+      const handleL2PlayGuess = (e) => {
+        e.preventDefault();
+        const guess = parseInt(gameGuess);
+        if (isNaN(guess)) return;
+        const attempts = gameAttempts + 1;
+        setGameAttempts(attempts);
+
+        if (guess === secretNum) {
+          setGameOut(`🎉 Incrível! Você acertou em ${attempts} palpites!`);
+          setGameWin(true);
+          if (!isProjectCompleted) {
+            onProjectSuccess(level.id, 100 * level.id);
+          }
+        } else if (guess < secretNum) {
+          setGameOut(`📉 Baixo demais! Chute maior do que ${guess}`);
+        } else {
+          setGameOut(`📈 Alto demais! Chute menor do que ${guess}`);
+        }
+        setGameGuess('');
+      };
+
+      const handleL3Compile = () => {
+        const ret = l3Return.trim().toLowerCase();
+        if (ret === 'return preco * 0.9' || ret === 'return preco * 0.90') {
+          setL3CodeOk(true);
+          recomputeL3(cartBase, 'PROG10');
+        } else {
+          alert('Fórmula inválida! Retorne o preco * 0.90');
+        }
+      };
+
+      const recomputeL3 = (val, cupom) => {
+        let final = val;
+        if (cupom === 'PROG10') final = val * 0.90;
+        setDiscountResult(final);
+        if (!isProjectCompleted) {
+          onProjectSuccess(level.id, 100 * level.id);
+        }
+      };
+
+      const handleL4Compile = () => {
+        const formula = l4DictCode.replace(/\s+/g, '');
+        if (formula === 'estoque[item]-qtde' || formula === 'estoque[item]-=qtde') {
+          setL4CodeOk(true);
+        } else {
+          alert('Utilize a representação correta para debitar do dicionário estoque[item]');
+        }
+      };
+
+      const transactL4 = (item, q) => {
+        if (stocks[item] >= q) {
+          const next = stocks[item] - q;
+          setStocks({ ...stocks, [item]: next });
+          setStocksLog(prev => [`✓ Vendido: ${q}x ${item} (Estoque atual: ${next})`, ...prev]);
+          if (!isProjectCompleted) {
+            onProjectSuccess(level.id, 100 * level.id);
+          }
+        } else {
+          setStocksLog(prev => [`⚠️ Estoque esgotado para o item ${item}`, ...prev]);
+        }
+      };
+
+      const handleL5Compile = () => {
+        if (petName.trim().length > 0) {
+          setL5CodeOk(true);
+        }
+      };
+
+      const triggerPet = (act) => {
+        if (act === 'feed') {
+          setEnergy(Math.min(100, energy + 20));
+          setHapp(Math.min(100, happ + 10));
+          setActionLog(`🍏 Você alimentou ${petName}! Energia +20, Alegria +10.`);
+        } else if (act === 'play') {
+          if (energy >= 30) {
+            setEnergy(Math.max(0, energy - 25));
+            setHapp(Math.min(100, happ + 30));
+            setActionLog(`⚽ Você jogou bola com ${petName}! Energia -25, Alegria +30.`);
+          } else {
+            setActionLog(`😴 ${petName} está exausto de cansaço.`);
+          }
+        }
+        if (!isProjectCompleted) {
+          onProjectSuccess(level.id, 100 * level.id);
+        }
+      };
+
+      const handleL6Compile = () => {
+        const f = l6Div.replace(/\s+/g, '');
+        if (f === '(inicio+fim)//2' || f === 'Math.floor((inicio+fim)/2)') {
+          setL6CodeOk(true);
+        } else {
+          alert('Sintaxe divisora inválida! Use Math.floor((inicio+fim)/2) ou divisores inteiros');
+        }
+      };
+
+      const handleSearchSim = () => {
+        // Linear steps
+        setLinearStepsCount(l6Target);
+
+        // Binary steps
+        let steps = 0;
+        let s = 1;
+        let e = 100;
+        while (s <= e) {
+          steps++;
+          let mid = Math.floor((s + e) / 2);
+          if (mid === l6Target) break;
+          else if (mid < l6Target) s = mid + 1;
+          else e = mid - 1;
+        }
+        setBinaryStepsCount(steps);
+
+        if (!isProjectCompleted) {
+          onProjectSuccess(level.id, 100 * level.id);
+        }
+      };
+
+      const handleL7Compile = () => {
+        if (l7InCode.trim().replace(/\s+/g, '') === 'letrainpalavra_secreta' || l7InCode.trim().replace(/\s+/g, '') === 'letrainpalavra') {
+          setL7CodeOk(true);
+        } else {
+          alert('Sintaxe condicional de filtragem incorreta');
+        }
+      };
+
+      const handleWordGuess = (char) => {
+        if (guessedLetters.includes(char) || hangmanStatus !== 'playing') return;
+        const nextLetters = [...guessedLetters, char];
+        setGuessedLetters(nextLetters);
+
+        if ('FORCA'.includes(char)) {
+          const won = 'FORCA'.split('').every(c => nextLetters.includes(c));
+          if (won) {
+            setHangmanStatus('won');
+            if (!isProjectCompleted) {
+              onProjectSuccess(level.id, 100 * level.id);
+            }
+          }
+        } else {
+          const errors = wrongGuesses + 1;
+          setWrongGuesses(errors);
+          if (errors >= 5) setHangmanStatus('lost');
+        }
+      };
+
+      return (
+        <div className="bg-slate-900 rounded-2xl border border-slate-800 text-white overflow-hidden shadow-lg p-5">
+          <div className="flex justify-between items-start border-b border-slate-800 pb-4 mb-4">
+            <div>
+              <span className="text-[9px] font-bold text-amber-400 tracking-wider block font-mono">LABORATÓRIO DE PRÁTICA</span>
+              <h3 className="text-lg font-black text-white font-display">💻 {level.projectTitle} – Nível {level.id}</h3>
+            </div>
+            {isProjectCompleted && (
+              <span className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs px-2.5 py-1 rounded font-bold">✓ Compilado</span>
+            )}
+          </div>
+
+          {/* RENDER PROJECT PER ACTIVE LEVEL ID */}
+
+          {level.id === 1 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-850">
+                <h4 className="text-xs font-bold text-slate-400 uppercase font-mono">IDE Editor</h4>
+                <div className="font-mono text-xs text-indigo-300">
+                  <p className="text-slate-500"># Celsius para Fahrenheit</p>
+                  <div>{"celsius = "}{cInput}</div>
+                  <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                    <span className="text-indigo-400">fahrenheit =</span>
+                    <input
+                      type="text"
+                      placeholder="Fórmula matemática"
+                      value={formulaInput}
+                      onChange={e => setFormulaInput(e.target.value)}
+                      className="bg-slate-900 border border-indigo-950 text-amber-200 p-1 rounded font-bold outline-none w-48 text-xs text-center"
+                    />
+                  </div>
+                  <p className="text-slate-500 mt-2">print(fahrenheit)</p>
+                </div>
+                <button onClick={handleL1Run} className="mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 rounded-xl">Compilar e Executar</button>
+              </div>
+
+              <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 flex flex-col justify-between">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-400 uppercase font-mono mb-2 font-bold">Monitor Industrial</h4>
+                  <div className="flex gap-2 items-center bg-slate-900 p-2.5 rounded-lg border border-slate-850 mb-3 text-xs">
+                    <span className="text-slate-400">Ajuste Celsius:</span>
+                    <input type="range" min="0" max="100" value={cInput} onChange={e => setCInput(parseInt(e.target.value))} className="flex-1" />
+                    <span className="font-bold">{cInput}°C</span>
+                  </div>
+
+                  <div className="bg-slate-900 p-4 rounded-lg text-center font-mono">
+                    {l1Status === 'success' ? (
+                      <span className="text-emerald-400 text-lg font-bold">Saída calculada: {l1Res}°F</span>
+                    ) : l1Status === 'fail' ? (
+                      <span className="text-rose-400 text-xs font-bold">Erro: Expressão matemática inválida.</span>
+                    ) : (
+                      <span className="text-slate-500 text-xs">Simulador em repouso.</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {level.id === 2 && (
+            <div className="space-y-4">
+              {!l2CodeOk ? (
+                <div className="bg-slate-950 p-4 rounded-xl">
+                  <h4 className="text-xs font-bold text-slate-400 block font-mono">Escreva o Condicional Principal</h4>
+                  <p className="text-xs text-slate-400 my-2">Crie a linha lógica para verificar igualdade da variável `palpite` com `numero_secreto`:</p>
+                  <div className="font-mono text-xs text-indigo-300">
+                    <span className="text-indigo-400">if </span>
+                    <input
+                      type="text"
+                      placeholder="Ex: palpite == numero_secreto"
+                      value={l2EquivalenceInput}
+                      onChange={e => setL2EquivalenceInput(e.target.value)}
+                      className="bg-slate-900 border border-indigo-700 text-amber-200 p-1.5 rounded outline-none w-64 text-center mt-1"
+                    />
+                    <span>:</span>
+                  </div>
+                  <button onClick={handleL2Compile} className="mt-4 bg-indigo-650 text-white font-bold text-xs py-2 px-5 rounded-lg">Compilar Lógica</button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
+                    <h4 className="text-xs font-bold text-slate-400 font-mono">Painel de Jogo Operacional</h4>
+                    <form onSubmit={handleL2PlayGuess} className="flex gap-2">
+                      <input type="number" disabled={gameWin} value={gameGuess} onChange={e => setGameGuess(e.target.value)} placeholder="Sua adivinhação 1-100" className="bg-slate-900 text-white text-xs text-center font-bold font-mono rounded p-2.5 w-full outline-none" />
+                      <button type="submit" disabled={gameWin} className="bg-indigo-600 hover:bg-slate-700 text-white font-bold text-xs px-4 rounded-lg">Enviar</button>
+                    </form>
+                    <span className="text-slate-500 text-[11px] block font-mono">Tentativas processadas: {gameAttempts}</span>
+                  </div>
+
+                  <div className="bg-slate-900 p-4 rounded-xl text-center space-y-2">
+                    <h5 className="text-xs text-slate-400 font-mono">Console de Saída</h5>
+                    <p className="text-xs font-mono text-indigo-300 bg-slate-950 p-2.5 rounded border border-slate-850">{gameOut}</p>
+                    {gameWin && <span className="text-xs text-emerald-400 font-bold block mt-3">✓ Log validado no processador central.</span>}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {level.id === 3 && (
+            <div className="space-y-4">
+              {!l3CodeOk ? (
+                <div className="bg-slate-950 p-4 rounded-xl">
+                  <h4 className="text-xs font-mono text-slate-400 font-bold">Retorno de Desconto</h4>
+                  <p className="text-xs text-slate-400 my-2">Escreva o comando que devolve o preco subtraído em 10% (coeficiente 0.9):</p>
+                  <div className="font-mono text-xs text-indigo-300">
+                    <span className="text-indigo-400">def aplicar_cupom(preco):</span>
+                    <div className="mt-1 flex items-center">
+                      <span className="mr-2">  </span>
+                      <input
+                        type="text"
+                        placeholder="Ex: return preco * 0.90"
+                        value={l3Return}
+                        onChange={e => setL3Return(e.target.value)}
+                        className="bg-slate-900 border border-indigo-750 text-amber-200 outline-none rounded p-1.5 w-60 text-center"
+                      />
+                    </div>
+                  </div>
+                  <button onClick={handleL3Compile} className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-5 rounded-lg">Compilar Desconto</button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-indigo-950/20 border border-indigo-900/30 p-4 rounded-xl space-y-3 col">
+                    <h4 className="text-xs font-bold text-slate-400 font-mono">Simulador de Caixa</h4>
+                    <div className="flex justify-between items-center bg-slate-950 p-2.5 rounded text-xs text-slate-300">
+                      <span>Valor de Compra:</span>
+                      <input type="number" value={cartBase} onChange={e => {
+                        const val = parseInt(e.target.value) || 0;
+                        setCartBase(val);
+                        recomputeL3(val, currentCupom);
+                      }} className="bg-slate-900 border border-slate-800 rounded p-1 font-mono font-bold text-center w-20 text-white" />
+                    </div>
+                    <button onClick={() => { setCurrentCupom('PROG10'); recomputeL3(cartBase, 'PROG10'); }} className="w-full bg-slate-800 hover:bg-slate-700 py-1.5 text-xs rounded font-bold">Injetar Cupom PROG10 (10%)</button>
+                  </div>
+
+                  <div className="bg-slate-950 p-4 rounded-xl flex flex-col justify-between">
+                    <div>
+                      <h4 className="text-xs font-mono text-slate-400 mb-2">Saída de Transação</h4>
+                      <div className="bg-slate-900 font-mono text-xs p-3 rounded space-y-1.5">
+                        <div className="flex justify-between text-slate-500"><span>Custo Original:</span><span>R$ {cartBase}</span></div>
+                        <div className="flex justify-between text-emerald-400 font-bold border-t border-slate-800 pt-2"><span>Total Liquido:</span><span>R$ {discountResult}</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {level.id === 4 && (
+            <div className="space-y-4">
+              {!l4CodeOk ? (
+                <div className="bg-slate-950 p-4 rounded-xl">
+                  <h4 className="text-xs font-bold text-slate-400 font-mono">Dicionário Catalisador</h4>
+                  <p className="text-xs text-slate-400 my-2">Escreva o debitador matemático que subtrai `qtde` do endereço correspondente no dicionário:</p>
+                  <div className="font-mono text-xs text-indigo-305">
+                    <span>estoque[item] = </span>
+                    <input
+                      type="text"
+                      placeholder="Ex: estoque[item] - qtde"
+                      value={l4DictCode}
+                      onChange={e => setL4DictCode(e.target.value)}
+                      className="bg-slate-900 border border-indigo-750 text-amber-200 outline-none rounded p-1.5 w-60 text-center"
+                    />
+                  </div>
+                  <button onClick={handleL4Compile} className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-5 rounded-lg">Compilar Debitador</button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-indigo-950/20 border border-indigo-900/30 p-4 rounded-xl space-y-2">
+                    <h4 className="text-xs font-bold text-slate-400 font-mono mb-2">Painel de Almoxarifado</h4>
+                    {Object.entries(stocks).map(([k, val]) => (
+                      <div key={k} className="flex justify-between items-center bg-slate-950 p-2 rounded text-xs">
+                        <span>{k}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono bg-slate-900 px-1.5 py-0.5 border border-slate-850">Qtd: {val}</span>
+                          <button disabled={val <= 0} onClick={() => transactL4(k, 1)} className="bg-indigo-650 hover:bg-slate-800 rounded px-2 py-0.5 text-[10px] text-white">Vender 1x</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-slate-950 px-4 py-3 rounded-xl flex flex-col justify-between">
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-400 font-mono mb-2">Logs do Interpretador</h4>
+                      <div className="bg-slate-900 rounded p-3 h-32 overflow-y-auto text-[10px] font-mono text-emerald-400 space-y-1">
+                        {stocksLog.map((log, i) => <div key={i}>{log}</div>)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {level.id === 5 && (
+            <div className="space-y-4">
+              {!l5CodeOk ? (
+                <div className="bg-slate-900 p-4 rounded-xl">
+                  <h4 className="text-xs font-mono text-slate-400 font-bold">Inicialização de Construtor</h4>
+                  <p className="text-xs text-slate-400 my-2">Escreva o nome do objeto para ser instanciado e guardado em memória:</p>
+                  <div className="font-mono text-xs text-indigo-300">
+                    <span className="text-slate-500"># Instanciador de Mascote</span>
+                    <br />
+                    <span>meu_pet = Mascote(nome="</span>
+                    <input
+                      type="text"
+                      placeholder="Ex: Byte"
+                      value={petName}
+                      onChange={e => setPetName(e.target.value)}
+                      className="bg-slate-950 border border-indigo-700 text-amber-200 outline-none text-center rounded px-2 py-0.5 w-32"
+                    />
+                    <span>")</span>
+                  </div>
+                  <button onClick={handleL5Compile} className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-5 rounded-lg">Gerar Instância</button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-indigo-950/20 border border-indigo-900/30 p-4 rounded-xl text-center space-y-3">
+                    <div className="text-5xl animate-bounce">👾</div>
+                    <div>
+                      <span className="font-black text-white text-base block">{petName}</span>
+                      <span className="text-[9px] text-indigo-400 block font-mono font-bold">Objeto de Classe Iniciado</span>
+                    </div>
+                    <div className="flex gap-2 justify-center pt-2">
+                      <button onClick={() => triggerPet('feed')} className="bg-slate-900 border border-slate-800 text-xs px-4 py-2 rounded-lg font-bold">🍎 Alimentar</button>
+                      <button onClick={() => triggerPet('play')} className="bg-slate-900 border border-slate-800 text-xs px-4 py-2 rounded-lg font-bold">⚽ Brincar</button>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-950 p-4 rounded-xl flex flex-col justify-between">
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold text-slate-400 font-mono">Status Fisiológicos (Atributos)</h4>
+                      <div className="space-y-2 font-mono text-xs">
+                        <div>
+                          <div className="flex justify-between mb-0.5 text-[10px]"><span>energia</span><span>{energy}/100</span></div>
+                          <div className="w-full h-1.5 bg-slate-900 rounded"><div className="bg-indigo-505 bg-indigo-500 h-full rounded transition-all" style={{ width: `${energy}%` }} /></div>
+                        </div>
+                        <div>
+                          <div className="flex justify-between mb-0.5 text-[10px]"><span>alegria</span><span>{happ}/100</span></div>
+                          <div className="w-full h-1.5 bg-slate-900 rounded"><div className="bg-amber-500 h-full rounded transition-all" style={{ width: `${happ}%` }} /></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="bg-slate-900 rounded p-2 text-[11px] font-mono text-indigo-350 mt-3">{actionLog}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {level.id === 6 && (
+            <div className="space-y-4">
+              {!l6CodeOk ? (
+                <div className="bg-slate-950 p-4 rounded-xl">
+                  <h4 className="text-xs font-bold text-slate-400 font-mono">Equação Divisora da Busca Binária</h4>
+                  <p className="text-xs text-slate-400 my-2">Escreva o calculador do ponto de corte matemático arredondado para baixo do vetor:</p>
+                  <div className="font-mono text-xs text-indigo-300">
+                    <span>meio = </span>
+                    <input
+                      type="text"
+                      placeholder="Ex: Math.floor((inicio+fim)/2)"
+                      value={l6Div}
+                      onChange={e => setL6Div(e.target.value)}
+                      className="bg-slate-900 border border-indigo-700 text-amber-250 outline-none rounded p-1.5 w-64 text-center mt-1"
+                    />
+                  </div>
+                  <button onClick={handleL6Compile} className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-5 rounded-lg">Compilar Divisão</button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-indigo-950/20 border border-indigo-900/30 p-4 rounded-xl space-y-3 text-center">
+                    <h4 className="text-xs font-bold text-slate-400 font-mono mb-2">Simulador de Memória</h4>
+                    <div className="flex justify-between items-center bg-slate-950 p-2.5 rounded text-xs">
+                      <span>Escolha o Alvo 1-100:</span>
+                      <input type="number" min="1" max="100" value={l6Target} onChange={e => setL6Target(parseInt(e.target.value) || 1)} className="bg-slate-900 border border-slate-800 rounded p-1.5 text-center font-mono w-16" />
+                    </div>
+                    <button onClick={handleSearchSim} className="w-full bg-indigo-650 font-bold py-2 text-xs rounded-xl hover:bg-slate-800">Calcular Custos de Processamento</button>
+                  </div>
+
+                  <div className="bg-slate-950 p-4 rounded-xl font-mono text-xs space-y-2.5">
+                    <h4 className="text-xs font-bold text-slate-450 block mb-1">Passos do Processador</h4>
+                    <div className="bg-slate-900 p-2.5 rounded border border-slate-850">
+                      <span className="text-slate-500">Busca Linear (Força Bruta):</span>
+                      <p className="text-indigo-400 font-bold mt-1">Sua busca localizou o alvo em {linearStepsCount} passos.</p>
+                    </div>
+
+                    <div className="bg-slate-900 p-2.5 rounded border border-slate-850">
+                      <span className="text-emerald-400">Busca Binária (Otimizado):</span>
+                      <p className="text-emerald-400 font-bold mt-1">Sua busca dividiu a memória em {binaryStepsCount} passos!</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {level.id === 7 && (
+            <div className="space-y-4">
+              {!l7CodeOk ? (
+                <div className="bg-slate-950 p-4 rounded-xl">
+                  <h4 className="text-xs font-bold text-slate-400 font-mono">Validador de Pertencimento de Strings</h4>
+                  <p className="text-xs text-slate-350 my-2">Escreva o comando lógico que verifica se a string `letra` está contida na string `palavra_secreta`:</p>
+                  <div className="font-mono text-xs text-indigo-300">
+                    <span className="text-indigo-400">if </span>
+                    <input
+                      type="text"
+                      placeholder="Ex: letra in palavra_secreta"
+                      value={l7InCode}
+                      onChange={e => setL7InCode(e.target.value)}
+                      className="bg-slate-900 border border-indigo-750 text-amber-200 outline-none rounded p-1.5 w-64 text-center"
+                    />
+                    <span>:</span>
+                  </div>
+                  <button onClick={handleL7Compile} className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-5 rounded-lg">Compilar Operador in</button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-indigo-950/20 border border-indigo-900/30 p-4 rounded-xl text-center space-y-3">
+                    <h4 className="text-xs font-bold text-slate-400 font-mono">Painel Ativo FORCA</h4>
+                    
+                    <div className="flex gap-2 justify-center font-mono my-4 text-xl tracking-widest font-black">
+                      {'FORCA'.split('').map((char, i) => (
+                        <span key={i} className="border-b-2 border-indigo-500 w-8 inline-block text-center select-none font-extrabold text-white">
+                          {guessedLetters.includes(char) ? char : '_'}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-6 gap-1 pt-2">
+                      {'ABCDEFGHJKLMNOPRSTUVXZ'.split('').map(char => (
+                        <button
+                          key={char}
+                          disabled={guessedLetters.includes(char) || hangmanStatus !== 'playing'}
+                          onClick={() => handleWordGuess(char)}
+                          className="bg-slate-900 hover:bg-indigo-550 p-1.5 rounded text-xs font-bold disabled:opacity-30"
+                        >
+                          {char}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-950 p-4 rounded-xl text-center flex flex-col justify-between">
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-405 font-mono mb-2">Monitor do Disparador</h4>
+                      <div className="bg-slate-900 p-3 rounded font-mono text-xs">
+                        <span>Erros cometidos: <strong className="text-rose-400">{wrongGuesses} / 5</strong></span>
+                      </div>
+                    </div>
+                    {hangmanStatus === 'won' && <span className="p-2 bg-emerald-500/10 border border-emerald-500/30 rounded text-emerald-400 text-xs font-bold">🎉 Você venceu! Máscaras combinadas.</span>}
+                    {hangmanStatus === 'lost' && <span className="p-2 bg-rose-500/10 border border-rose-500/30 rounded text-rose-400 text-xs font-bold">❌ Jogo encerrado. Erro de limite!</span>}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    // 4. ALLIES STORE SHOP (CHARACTER DECK & UNLOCKED SKINS)
+    function MascotShopList({ characters, progress, onSelectCharacter, onBuySkin, onSelectSkin }) {
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <h2 className="text-2xl font-black text-slate-850 tracking-tight font-display flex items-center gap-2">🕹️ Aliados e Skins</h2>
+              <p className="text-xs text-slate-500">Adquira novos assessores de estudo e personalize seus avatares usando economias do jogo!</p>
+            </div>
+            <div className="bg-amber-50 border border-amber-100 rounded-xl px-4 py-2 flex items-center gap-1.5 self-start md:self-auto font-mono text-sm">
+              <span className="font-bold text-amber-700">{progress.coins}</span>
+              <span className="text-[10px] text-amber-600 font-bold uppercase">moedas</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {characters.map(char => {
+              const isUnlocked = progress.currentLevelId >= char.levelRequired;
+              const isActive = progress.activeCharacterId === char.id;
+
+              return (
+                <div key={char.id} className={`rounded-2xl border p-5 transition-all flex flex-col justify-between ${isUnlocked ? isActive ? 'border-indigo-650 bg-indigo-50/10 shadow-sm' : 'border-slate-205 bg-white' : 'border-slate-100 bg-slate-50 opacity-70'}`}>
+                  <div>
+                    <div className="flex gap-4 items-start">
+                      <div className="w-14 h-14 rounded-2xl bg-slate-800 text-3xl flex items-center justify-center shrink-0">
+                        {char.emoji}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-black text-slate-800 text-base">{char.name}</h3>
+                          {isUnlocked ? (
+                            isActive && <span className="bg-indigo-100 text-indigo-700 text-[10px] px-2 py-0.5 rounded-full font-bold">Ativo</span>
+                          ) : (
+                            <span className="bg-slate-200 text-slate-500 text-[9px] px-2 py-0.5 rounded-full font-bold">Requer Nível {char.levelRequired}</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1 leading-snug">{char.description}</p>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-50 border border-slate-100 rounded-lg p-2.5 mt-3 text-xs">
+                      ⚡ <strong>{char.powerName}:</strong> <span className="text-slate-500">{char.powerDescription}</span>
+                    </div>
+
+                    {isUnlocked && (
+                      <div className="mt-4 space-y-2">
+                        <span className="text-[9px] font-bold text-slate-400 block uppercase font-mono">Skins de Customização</span>
+                        <div className="grid grid-cols-3 gap-2">
+                          {char.skins.map(skin => {
+                            const key = `${char.id}-${skin.id}`;
+                            const bought = skin.cost === 0 || progress.boughtSkins.includes(key);
+                            const active = char.activeSkinId === skin.id;
+
+                            return (
+                              <div key={skin.id} className={`p-2 rounded-lg border text-center relative ${active ? 'border-amber-500 bg-amber-50/50' : 'border-slate-100'}`}>
+                                <div className="text-xl my-1">{skin.emoji}</div>
+                                <div className="text-[10px] font-bold truncate text-slate-700">{skin.name}</div>
+                                {bought ? (
+                                  active ? (
+                                    <button className="w-full text-[9px] mt-1.5 py-0.5 rounded bg-amber-500 text-white font-bold">Ativo</button>
+                                  ) : (
+                                    <button onClick={() => onSelectSkin(char.id, skin.id)} className="w-full text-[9px] mt-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold hover:bg-slate-200">Usar</button>
+                                  )
+                                ) : (
+                                  <button
+                                    onClick={() => onBuySkin(char.id, skin.id, skin.cost)}
+                                    disabled={progress.coins < skin.cost}
+                                    className="w-full text-[9px] mt-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-150 disabled:opacity-40 text-amber-800 font-black font-mono flex items-center justify-center gap-1"
+                                  >
+                                    ★ {skin.cost}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {isUnlocked && !isActive && (
+                    <button onClick={() => onSelectCharacter(char.id)} className="w-full bg-indigo-650 hover:bg-indigo-700 text-white py-1.5 rounded-xl font-bold text-xs mt-4">Ativar {char.name}</button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    // 5. GLOBAL LEADERBOARD TAB
+    function RankingLeaderboard({ rankingUsers, userScore, streak, currentLevelId, userName }) {
+      const merged = useMemo(() => {
+        const other = rankingUsers.filter(u => u.id !== 'current_user');
+        return [
+          ...other,
+          {
+            id: 'current_user',
+            name: `${userName} (Você)`,
+            avatar: '💻',
+            avatarColor: 'bg-indigo-600',
+            level: currentLevelId,
+            score: userScore,
+            isCurrentUser: true
+          }
+        ].sort((a, b) => b.score - a.score);
+      }, [userScore, currentLevelId, userName, rankingUsers]);
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <h2 className="text-2xl font-black text-slate-850 tracking-tight font-display flex items-center gap-2">🏆 Ranking de Programadores</h2>
+              <p className="text-xs text-slate-500">Ganhe posições acumulando XP ao concluir lições e mini-projetos!</p>
+            </div>
+            <div className="flex gap-2 text-xs font-mono font-bold">
+              <span className="bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-xl text-indigo-700">XP Acumulado: {userScore}</span>
+              <span className="bg-orange-50 border border-orange-100 px-3 py-1.5 rounded-xl text-orange-700"> Streak: {streak}</span>
+            </div>
+          </div>
+
+          <div className="max-w-xl mx-auto space-y-2">
+            {merged.map((u, i) => {
+              const top = i < 3;
+              const medalClass = i === 0 ? 'bg-amber-400' : i === 1 ? 'bg-slate-350' : 'bg-amber-705 bg-amber-700';
+
+              return (
+                <div key={u.id} className={`flex items-center justify-between p-3.5 border rounded-xl transition-all ${u.isCurrentUser ? 'bg-indigo-50 border-indigo-200 ring-2 ring-indigo-500/10' : 'bg-white border-slate-100 hover:border-slate-200'}`}>
+                  <div className="flex items-center gap-3">
+                    <div className={`w-7 h-7 rounded-full font-black text-xs flex items-center justify-center font-mono text-white ${top ? medalClass : 'bg-slate-100 text-slate-400 border border-slate-200'}`}>
+                      {i + 1}
+                    </div>
+                    <div className="text-xl">{u.avatar}</div>
+                    <div>
+                      <h4 className={`text-xs font-bold leading-none ${u.isCurrentUser ? 'text-indigo-905 font-black text-indigo-900' : 'text-slate-800'}`}>{u.name}</h4>
+                      <span className="text-[10px] text-slate-400">Nível {u.level}</span>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="font-bold text-xs font-mono text-slate-700">{u.score} pts</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    // --- MAIN APP ENTRY POINT ---
+    function App() {
+      // Load user profile
+      const [userName, setUserName] = useState(() => localStorage.getItem('codequest_username') || '');
+      const [editingName, setEditingName] = useState('');
+      const [showWelcome, setShowWelcome] = useState(false);
+
+      const [progress, setProgress] = useState(() => {
+        const saved = localStorage.getItem('codequest_progress');
+        if (saved) {
+          try {
+            return JSON.parse(saved);
+          } catch(e) {}
+        }
+        return {
+          currentLevelId: 1,
+          completedMissions: [],
+          completedProjects: [],
+          coins: 50,
+          activeCharacterId: 'robo',
+          streak: 1,
+          lastPlayedDate: new Date().toISOString(),
+          unlockedCharacters: ['robo'],
+          boughtSkins: ['robo-default']
+        };
+      });
+
+      const [activeLevelId, setActiveLevelId] = useState(1);
+      const [activeView, setActiveView] = useState('path');
+      const [selectedMission, setSelectedMission] = useState(null);
+      const [characters, setCharacters] = useState(INITIAL_CHARACTERS);
+      const [congratsLevel, setCongratsLevel] = useState(null);
+
+      // Persistence
+      useEffect(() => {
+        localStorage.setItem('codequest_progress', JSON.stringify(progress));
+      }, [progress]);
+
+      useEffect(() => {
+        if (!userName) setShowWelcome(true);
+      }, [userName]);
+
+      // Sync character skins
+      useEffect(() => {
+        setCharacters(prev => prev.map(c => {
+          const skin = localStorage.getItem(`codequest_skin_${c.id}`) || 'default';
+          return { ...c, activeSkinId: skin };
+        }));
+      }, [progress]);
+
+      // Score computations
+      const userXp = (progress.completedMissions.length * 100) + (progress.completedProjects.length * 300) + (progress.streak * 50);
+      const activeCharacter = characters.find(c => c.id === progress.activeCharacterId);
+      const activeLevel = LEVELS.find(l => l.id === activeLevelId) || LEVELS[0];
+
+      const handleSaveName = (e) => {
+        e.preventDefault();
+        const final = editingName.trim() || 'Estudante';
+        localStorage.setItem('codequest_username', final);
+        setUserName(final);
+        setShowWelcome(false);
+      };
+
+      const handleSelectLevel = (id) => {
+        setActiveLevelId(id);
+        setSelectedMission(null);
+        setActiveView('lessons');
+      };
+
+      const handleMissionSuccess = (mId, coins) => {
+        setProgress(prev => {
+          if (prev.completedMissions.includes(mId)) return prev;
+          const updatedMissions = [...prev.completedMissions, mId];
+          const hasAllMissions = activeLevel.missions.every(m => updatedMissions.includes(m.id));
+          const hasProj = prev.completedProjects.includes(activeLevelId);
+          
+          let nextLvl = prev.currentLevelId;
+          if (hasAllMissions && hasProj && prev.currentLevelId === activeLevelId) {
+            if (prev.currentLevelId < LEVELS.length) {
+              nextLvl = prev.currentLevelId + 1;
+              setTimeout(() => setCongratsLevel(nextLvl), 400);
+            }
+          }
+
+          return {
+            ...prev,
+            completedMissions: updatedMissions,
+            coins: prev.coins + coins,
+            currentLevelId: nextLvl
+          };
+        });
+      };
+
+      const handleProjectSuccess = (lId, coins) => {
+        setProgress(prev => {
+          if (prev.completedProjects.includes(lId)) return prev;
+          const updatedProj = [...prev.completedProjects, lId];
+          const activeLvl = LEVELS.find(l => l.id === lId);
+          const hasAllMissions = activeLvl ? activeLvl.missions.every(m => prev.completedMissions.includes(m.id)) : false;
+
+          let nextLvl = prev.currentLevelId;
+          if (hasAllMissions && prev.currentLevelId === lId) {
+            if (prev.currentLevelId < LEVELS.length) {
+              nextLvl = prev.currentLevelId + 1;
+              setTimeout(() => setCongratsLevel(nextLvl), 400);
+            }
+          }
+
+          return {
+            ...prev,
+            completedProjects: updatedProj,
+            coins: prev.coins + coins,
+            currentLevelId: nextLvl
+          };
+        });
+      };
+
+      const handleSpendCoins = (amount) => {
+        setProgress(prev => ({ ...prev, coins: Math.max(0, prev.coins - amount) }));
+      };
+
+      const handleBuySkin = (charId, skinId, cost) => {
+        const key = `${charId}-${skinId}`;
+        if (progress.coins >= cost && !progress.boughtSkins.includes(key)) {
+          setProgress(prev => ({
+            ...prev,
+            coins: prev.coins - cost,
+            boughtSkins: [...prev.boughtSkins, key]
+          }));
+          localStorage.setItem(`codequest_skin_${charId}`, skinId);
+        }
+      };
+
+      const handleSelectSkin = (charId, skinId) => {
+        localStorage.setItem(`codequest_skin_${charId}`, skinId);
+        setCharacters(prev => prev.map(c => {
+          if (c.id === charId) return { ...c, activeSkinId: skinId };
+          return c;
+        }));
+      };
+
+      const handleSelectActiveTutor = (charId) => {
+        setProgress(prev => ({ ...prev, activeCharacterId: charId }));
+      };
+
+      return (
+        <div className="flex flex-col min-h-screen justify-between">
+          
+          {/* HEADER HEADER */}
+          <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
+            <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row justify-between items-center gap-3">
+              <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveView('path')}>
+                <div className="w-9 h-9 rounded-xl bg-indigo-650 bg-indigo-600 flex items-center justify-center text-white font-black text-xl">
+                  Q
+                </div>
+                <div>
+                  <h1 className="text-base font-black tracking-tight text-slate-900 leading-none">CodeQuest</h1>
+                  <span className="text-[9px] font-bold text-indigo-655 font-mono uppercase text-indigo-500">Educação Lúdica de Algoritmos</span>
+                </div>
+              </div>
+
+              {/* Status Indicators bar */}
+              <div className="flex gap-2.5 items-center flex-wrap justify-center text-xs">
+                <div onClick={() => { setEditingName(userName); setShowWelcome(true); }} className="flex items-center gap-1.5 border border-slate-200 rounded-xl px-2.5 py-1 bg-slate-50 cursor-pointer">
+                  <div className="w-4.5 h-4.5 rounded-full bg-indigo-500 text-white font-bold text-[9px] flex items-center justify-center uppercase">{userName.charAt(0) || 'E'}</div>
+                  <span className="font-bold text-slate-700 max-w-[80px] truncate">{userName || 'Estudante'}</span>
+                </div>
+
+                <div className="flex items-center gap-1 bg-orange-50 border border-orange-100 text-orange-700 font-bold px-2.5 py-1 rounded-xl">
+                  <span className="text-orange-500">🔥</span>
+                  <span>{progress.streak} dias</span>
+                </div>
+
+                <div className="flex items-center gap-1 bg-amber-50 border border-amber-100 text-amber-700 font-bold px-2.5 py-1 rounded-xl cursor-pointer" onClick={() => setActiveView('shop')}>
+                  <span className="text-amber-500">★</span>
+                  <span>{progress.coins} moedas</span>
+                </div>
+
+                <div className="text-lg cursor-pointer" onClick={() => setActiveView('shop')}>
+                  {activeCharacter?.skins?.find(s => s.id === activeCharacter.activeSkinId)?.emoji || activeCharacter?.emoji}
+                </div>
+              </div>
+            </div>
+
+            {/* Navigation Tabs category ribbon */}
+            <div className="max-w-7xl mx-auto px-4 pb-0 flex gap-1 border-t border-slate-100 pt-1 overflowing-x-auto">
+              <button onClick={() => setActiveView('path')} className={`py-2 px-3 text-[11px] font-bold transition border-b-2 uppercase tracking-wide flex items-center gap-1 ${activeView === 'path' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+                <Icons.Compass className="h-3.5 w-3.5" /> Mapa de Quests
+              </button>
+              <button onClick={() => setActiveView('lessons')} className={`py-2 px-3 text-[11px] font-bold transition border-b-2 uppercase tracking-wide flex items-center gap-1 ${activeView === 'lessons' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+                <Icons.BookOpen className="h-3.5 w-3.5" /> lições
+              </button>
+              <button onClick={() => setActiveView('project')} className={`py-2 px-3 text-[11px] font-bold transition border-b-2 uppercase tracking-wide flex items-center gap-1 ${activeView === 'project' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+                <Icons.Code className="h-3.5 w-3.5" /> projeto final
+              </button>
+              <button onClick={() => setActiveView('shop')} className={`py-2 px-3 text-[11px] font-bold transition border-b-2 uppercase tracking-wide flex items-center gap-1 ${activeView === 'shop' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+                <Icons.Zap className="h-3.5 w-3.5" /> Aliados & Skins
+              </button>
+              <button onClick={() => setActiveView('ranking')} className={`py-2 px-3 text-[11px] font-bold transition border-b-2 uppercase tracking-wide flex items-center gap-1 ${activeView === 'ranking' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+                <Icons.Award className="h-3.5 w-3.5" /> ranking
+              </button>
+            </div>
+          </header>
+
+          {/* MAIN CONTAINER WORKSPACE */}
+          <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 pb-20">
+            
+            {activeView === 'path' && (
+              <QuestMap levels={LEVELS} progress={progress} onSelectLevel={handleSelectLevel} activeLevelId={activeLevelId} />
+            )}
+
+            {activeView === 'lessons' && (
+              <div className="space-y-5">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
+                  <div>
+                    <span className="text-[9px] font-bold text-indigo-600 uppercase tracking-widest font-mono">CONTEÚDO ACADÊMICO</span>
+                    <h2 className="text-xl font-extrabold text-slate-900">{activeLevel.title}</h2>
+                    <p className="text-xs text-slate-400 font-medium">{activeLevel.theme}</p>
+                  </div>
+
+                  <select
+                    value={activeLevelId}
+                    onChange={e => {
+                      const id = parseInt(e.target.value);
+                      if (progress.currentLevelId >= id) {
+                        setActiveLevelId(id);
+                        setSelectedMission(null);
+                      } else {
+                        alert('Nível bloqueado!');
+                      }
+                    }}
+                    className="bg-white border border-slate-200 text-xs font-bold rounded-lg px-2.5 py-1.5 focus:outline-none"
+                  >
+                    {LEVELS.map(l => (
+                      <option key={l.id} value={l.id} disabled={progress.currentLevelId < l.id}>
+                        Nível {l.id} {progress.currentLevelId < l.id ? '🔒' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Select mission left rail */}
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block px-1">Exercicios Práticos</span>
+                    {activeLevel.missions.map((m, idx) => {
+                      const isDone = progress.completedMissions.includes(m.id);
+                      const isSel = selectedMission?.id === m.id;
+
+                      return (
+                        <div
+                          key={m.id}
+                          onClick={() => setSelectedMission(m)}
+                          className={`p-3.5 border rounded-xl cursor-pointer text-left transition-all flex items-center justify-between ${isSel ? 'bg-indigo-600 border-indigo-700 text-white shadow-sm' : isDone ? 'bg-emerald-50/50 border-emerald-100' : 'bg-white border-slate-150'}`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span className={`w-5.5 h-5.5 rounded text-xs font-bold flex items-center justify-center ${isSel ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-550 text-slate-500'}`}>{idx+1}</span>
+                            <div>
+                              <h4 className="font-extrabold text-xs">{m.title}</h4>
+                              <span className={`text-[9px] block ${isSel ? 'text-indigo-200' : 'text-slate-400'}`}>Recompensa: {m.rewardCoins}★</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Level Project Box callout */}
+                    <div onClick={() => setActiveView('project')} className="p-3.5 bg-slate-900 hover:bg-slate-850 rounded-xl cursor-pointer text-left border border-slate-800">
+                      <span className="text-[9px] text-amber-400 font-bold font-mono block uppercase">Trabalho Prático</span>
+                      <h4 className="text-white text-xs font-black mt-0.5">🛠️ Mini-Projeto de Nível: {activeLevel.projectTitle}</h4>
+                      <p className="text-[10px] text-slate-450 text-slate-400 mt-1">{progress.completedProjects.includes(activeLevelId) ? '✓ Concluido com sucesso!' : 'Pendente de realização.'}</p>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    {selectedMission ? (
+                      <MissionPanel mission={selectedMission} progress={progress} activeCharacter={activeCharacter} onMissionSuccess={handleMissionSuccess} onSpendCoins={handleSpendCoins} />
+                    ) : (
+                      <div className="border-2 border-dashed border-slate-205 border-slate-200 rounded-2xl p-12 text-center text-slate-400">
+                        <p className="text-xs font-bold mt-1">Selecione uma missão no deck esquerdo para carregar o runtime do interpretador!</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeView === 'project' && (
+              <ProjectPanel level={activeLevel} progress={progress} activeCharacter={activeCharacter} onProjectSuccess={handleProjectSuccess} onSpendCoins={handleSpendCoins} />
+            )}
+
+            {activeView === 'shop' && (
+              <MascotShopList characters={characters} progress={progress} onSelectCharacter={handleSelectActiveTutor} onBuySkin={handleBuySkin} onSelectSkin={handleSelectSkin} />
+            )}
+
+            {activeView === 'ranking' && (
+              <RankingLeaderboard rankingUsers={INITIAL_LEADERBOARD} userScore={userXp} streak={progress.streak} currentLevelId={progress.currentLevelId} userName={userName} />
+            )}
+
+          </main>
+
+          {/* NAMING SELECTOR WELCOME DIALOG */}
+          {showWelcome && (
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl p-6 md:p-8 max-w-sm w-full text-center space-y-4 border border-slate-100 shadow-2xl">
+                <div className="text-5xl my-2">👾</div>
+                <div>
+                  <h3 className="text-lg font-black text-slate-900">Configurar seu Identificador</h3>
+                  <p className="text-xs text-slate-400 mt-1">Insira um apelido divertido para sincronizar com o placar de líderes global em tempo de execução:</p>
+                </div>
+
+                <form onSubmit={handleSaveName} className="space-y-4">
+                  <input
+                    type="text"
+                    required
+                    maxLength={16}
+                    value={editingName}
+                    onChange={e => setEditingName(e.target.value)}
+                    placeholder="Ex: AlunoHacker_05"
+                    className="w-full text-center border p-2.5 rounded-xl outline-none font-bold text-slate-800 bg-slate-50 focus:border-indigo-500 focus:bg-white"
+                  />
+                  
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => { setUserName('Aprendiz'); setShowWelcome(false); }} className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-bold">Pular</button>
+                    <button type="submit" className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm">Confirmar</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* NEW LEVEL ACCREDITED POPUP CONGRATULATIONS */}
+          {congratsLevel !== null && (
+            <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-slate-900 border border-indigo-700 rounded-2xl p-6 text-center text-white max-w-sm w-full space-y-4 shadow-2xl">
+                <div className="text-5xl animate-bounce">✨🏆</div>
+                <div>
+                  <span className="text-[9px] font-bold text-indigo-400 block font-mono uppercase tracking-wider">CONQUISTA REVELADA</span>
+                  <h3 className="text-xl font-black mt-1">Nível de Quest Concluído!</h3>
+                  <p className="text-xs text-slate-400 leading-snug mt-1">Seu algoritmo prático e testes responderam perfeitamente ao interpretador de máquina.</p>
+                </div>
+
+                <div className="bg-slate-950 p-2.5 rounded border border-slate-800 text-[11px] flex justify-between font-mono">
+                  <span className="text-slate-500">Próximo bloco liberado:</span>
+                  <span className="text-indigo-400 font-bold">Nível {congratsLevel}</span>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setActiveLevelId(congratsLevel);
+                    setSelectedMission(null);
+                    setCongratsLevel(null);
+                    setActiveView('lessons');
+                  }}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 py-2.5 rounded-xl font-bold text-xs"
+                >
+                  Prosseguir para Nível {congratsLevel}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STABLE MINIMALIST FOOTER STATUS BAR */}
+          <footer className="bg-slate-900 border-t border-slate-850 py-4 text-slate-500 text-[11px] font-medium text-center">
+            <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+              <p>&copy; {new Date().getFullYear()} <strong>CodeQuest</strong> – Todos os direitos reservados. Projeto Autônomo.</p>
+              <span className="font-mono text-[9px] text-slate-600">Ambiente de Execução Seguro</span>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    // --- MOUNT REACT APP TO DOM ROOT ---
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+
+  </script>
+</body>
+</html>
